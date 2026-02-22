@@ -1,8 +1,8 @@
-python terminal
+python terminal<p>
 node server.js
 
 
-powershell
+powershell<p>
 py -m http.server 5500
 
 
