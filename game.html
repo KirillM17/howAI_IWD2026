@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Eye Master PRO</title>
+    <script src="https://cdn.jsdelivr.net/npm/webgazer/dist/webgazer.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+
+
+</head>
+
+<body>
+
+    <div id="dot"></div>
+    <div class="game-layout">
+        <div id="ui" class="game-ui"></div>
+    </div>
+
+    <div id="startScreen" class="start-overlay">
+        <div class="start-card">
+
+            <h1>👁 Eye Master</h1>
+
+            <p class="start-subtitle">
+                Зафіксуй погляд на мішені протягом 0.8 секунди
+            </p>
+
+            <button class="primary-btn" onclick="startGame()">
+          Почати гру
+        </button>
+
+        </div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <script>
+        const dot = document.getElementById("dot");
+        const ui = document.getElementById("ui");
+        const startScreen = document.getElementById("startScreen");
+
+        let score = 0,
+            level = 1,
+            combo = 0;
+        let targetSize = 120;
+        let gazeTime = 0;
+        let lastTime = Date.now();
+        let gameTime = 60;
+        let gameInterval;
+        let currentTarget;
+        let record = localStorage.getItem("eyeRecord") || 0;
+
+        /* ================= WEBGAZER ================= */
+        window.addEventListener("load", async() => {
+            await webgazer.begin();
+
+            webgazer.showVideoPreview(true)
+                .showFaceOverlay(true)
+                .showPredictionPoints(true);
+
+            webgazer.setGazeListener((data) => {
+                if (!data) return;
+
+                dot.style.left = data.x + "px";
+                dot.style.top = data.y + "px";
+
+                checkHit(data.x, data.y);
+            });
+        });
+
+        /* ================= GAME ================= */
+        function startGame() {
+            startScreen.style.display = "none";
+            score = 0;
+            level = 1;
+            combo = 0;
+            targetSize = 120;
+            gameTime = 60;
+            spawnTarget();
+            updateUI();
+            gameInterval = setInterval(timer, 1000);
+        }
+
+        function timer() {
+            gameTime--;
+            updateUI();
+            if (gameTime <= 0) endGame();
+        }
+
+        function spawnTarget() {
+            if (currentTarget) currentTarget.remove();
+
+            const t = document.createElement("div");
+            t.classList.add("target");
+            t.style.width = targetSize + "px";
+            t.style.height = targetSize + "px";
+            t.style.left = Math.random() * (window.innerWidth - targetSize) + "px";
+            t.style.top = Math.random() * (window.innerHeight - targetSize) + "px";
+            document.body.appendChild(t);
+            currentTarget = t;
+        }
+
+        function checkHit(x, y) {
+            if (!currentTarget) return;
+
+            const rect = currentTarget.getBoundingClientRect();
+            const inside = x > rect.left && x < rect.right && y > rect.top && y < rect.bottom;
+
+            const now = Date.now();
+            const delta = now - lastTime;
+            lastTime = now;
+
+            if (inside) {
+                gazeTime += delta;
+                if (gazeTime > 800) {
+                    score += 10 + (combo * 2);
+                    combo++;
+                    if (combo % 3 === 0) {
+                        level++;
+                        targetSize = Math.max(40, targetSize - 10);
+                    }
+                    spawnTarget();
+                    gazeTime = 0;
+                    updateUI();
+                }
+            } else {
+                gazeTime = 0;
+                combo = 0;
+            }
+        }
+
+        function updateUI() {
+            ui.innerHTML = `
+  🏆 ${score}<br>
+  📈 Level ${level}<br>
+  ⏱ ${gameTime}s<br>
+  🥇 Record ${record}
+  `;
+        }
+
+        function endGame() {
+            clearInterval(gameInterval);
+            if (score > record) {
+                record = score;
+                localStorage.setItem("eyeRecord", record);
+            }
+            alert("Гру завершено! Рахунок: " + score);
+            location.reload();
+        }
+    </script>
+
+</body>
+
+</html>

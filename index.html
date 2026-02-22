@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Eye-Gaze MVP</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="vendor/webgazer.js"></script>
+    <script src="calibration.js"></script>
+</head>
+
+<body>
+
+    <div class="centered-layout">
+        <div class="card" style="text-align:center; max-width:500px;">
+
+            <h1 style="font-size:32px; margin-bottom:10px;">
+                👁 Eye-Gaze Learning
+            </h1>
+
+            <p style="color:var(--text-secondary); margin-bottom:30px;">
+                Adaptive AI + Eye Tracking Interface
+            </p>
+
+            <button id="gazeBtn" class="button" style="width:100%; margin-bottom:15px;">
+            Під'єднати Eye-Gaze
+          </button>
+
+            <button id="demoBtn" class="button" style="width:100%; background:#e5e7eb; color:#111;">
+            Демо без Eye-Gaze
+          </button>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById("gazeBtn").onclick = () => {
+            localStorage.setItem("mode", "gaze");
+            window.location.href = "hello.html";
+        };
+
+        document.getElementById("demoBtn").onclick = () => {
+            localStorage.setItem("mode", "demo");
+            window.location.href = "app.html";
+        };
+    </script>
+
+</body>
+
+</html>

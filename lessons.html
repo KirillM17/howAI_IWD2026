@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Adaptive Lessons AI + Eye Tracking</title>
+    <script src="https://cdn.jsdelivr.net/npm/webgazer/dist/webgazer.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+
+</head>
+
+<body>
+
+    <div class="centered-layout">
+        <div id="lessonContainer" class="card lesson-card">
+
+            <h2 id="lessonTitle">Loading lesson...</h2>
+
+            <div id="optionsContainer"></div>
+
+            <div id="hint" class="lesson-hint"></div>
+
+        </div>
+    </div>
+
+    <script>
+        // ================== WebGazer ==================
+        window.addEventListener("load", async() => {
+            const dot = document.getElementById("dot");
+
+            await webgazer.setTracker("mediapipe").setRegression("ridge").begin();
+
+            // Відображення відео з камери
+            const video = webgazer.getVideoElement();
+            if (video) {
+                const preview = document.getElementById("cameraPreview");
+                preview.appendChild(video);
+            }
+
+            // Слідкування за поглядом
+            webgazer.setGazeListener(data => {
+                if (data) {
+                    dot.style.left = data.x + "px";
+                    dot.style.top = data.y + "px";
+                }
+            });
+        });
+
+        // ================== Генерація уроків ==================
+        let currentLevel = "medium";
+        let consecutiveWrong = 0;
+        let currentLesson = null;
+        let hintTimer = null;
+
+        const container = document.getElementById("lessonContainer");
+        const hintEl = document.getElementById("hint");
+
+        // Функція генерації уроку "реально в реальному часі"
+        async function generateLesson(topic = "логіка", level = "medium") {
+            // Тут можна підключити реальний AI API
+            // Для демонстрації генеруємо випадковий урок локально
+            const sampleLessons = {
+                easy: [{
+                    content: "Обчисли: 3²",
+                    options: ["6", "9", "3"],
+                    correct: "9"
+                }, {
+                    content: "Столиця України?",
+                    options: ["Львів", "Київ", "Одеса"],
+                    correct: "Київ"
+                }, {
+                    content: "Скільки сторін має квадрат?",
+                    options: ["3", "4", "5"],
+                    correct: "4"
+                }, {
+                    content: "H2O — це?",
+                    options: ["Кисень", "Вода", "Вуглекислий газ"],
+                    correct: "Вода"
+                }, {
+                    content: "Найбільший океан?",
+                    options: ["Атлантичний", "Індійський", "Тихий"],
+                    correct: "Тихий"
+                }, {
+                    content: "Past від go?",
+                    options: ["goed", "went", "gone"],
+                    correct: "went"
+                }, {
+                    content: "Скільки материків?",
+                    options: ["5", "6", "7"],
+                    correct: "6"
+                }, {
+                    content: "Формула сили?",
+                    options: ["F=ma", "E=mc²", "P=UI"],
+                    correct: "F=ma"
+                }, {
+                    content: "Антонім до 'великий'?",
+                    options: ["малий", "широкий", "високий"],
+                    correct: "малий"
+                }, {
+                    content: "Хто відкрив Америку?",
+                    options: ["Колумб", "Магеллан", "Кук"],
+                    correct: "Колумб"
+                }, {
+                    content: "15% від 100?",
+                    options: ["10", "15", "20"],
+                    correct: "15"
+                }, {
+                    content: "Скільки кутів у трикутника?",
+                    options: ["2", "3", "4"],
+                    correct: "3"
+                }, {
+                    content: "Синонім до 'гарний'?",
+                    options: ["красивий", "сумний", "гіркий"],
+                    correct: "красивий"
+                }, {
+                    content: "Одиниця вимірювання струму?",
+                    options: ["Вольт", "Ампер", "Ом"],
+                    correct: "Ампер"
+                }, {
+                    content: "Найменша частинка речовини?",
+                    options: ["Молекула", "Орган", "Клітина"],
+                    correct: "Молекула"
+                }],
+
+                medium: [{
+                    content: "Розв’яжи: 2x=10",
+                    options: ["2", "5", "10"],
+                    correct: "5"
+                }, {
+                    content: "Площа прямокутника 5×4?",
+                    options: ["20", "18", "25"],
+                    correct: "20"
+                }, {
+                    content: "Прискорення вільного падіння ≈ ?",
+                    options: ["9.8", "5", "15"],
+                    correct: "9.8"
+                }, {
+                    content: "Автор 'Кайдашева сім’я'?",
+                    options: ["Шевченко", "Нечуй-Левицький", "Франко"],
+                    correct: "Нечуй-Левицький"
+                }, {
+                    content: "Столиця Франції?",
+                    options: ["Берлін", "Мадрид", "Париж"],
+                    correct: "Париж"
+                }, {
+                    content: "Fe — це?",
+                    options: ["Залізо", "Фтор", "Фосфор"],
+                    correct: "Залізо"
+                }, {
+                    content: "cos 0° =",
+                    options: ["0", "1", "-1"],
+                    correct: "1"
+                }, {
+                    content: "Largest planet?",
+                    options: ["Earth", "Mars", "Jupiter"],
+                    correct: "Jupiter"
+                }, {
+                    content: "1914 рік — початок?",
+                    options: ["Другої світової", "Першої світової", "Холодної війни"],
+                    correct: "Першої світової"
+                }, {
+                    content: "Кут 90° — це?",
+                    options: ["гострий", "прямий", "тупий"],
+                    correct: "прямий"
+                }, {
+                    content: "Одиниця роботи?",
+                    options: ["Джоуль", "Ньютон", "Паскаль"],
+                    correct: "Джоуль"
+                }, {
+                    content: "Складне речення має?",
+                    options: ["1 основу", "2 і більше основ", "немає основ"],
+                    correct: "2 і більше основ"
+                }, {
+                    content: "Періодична система створена?",
+                    options: ["Ньютоном", "Менделєєвим", "Ейнштейном"],
+                    correct: "Менделєєвим"
+                }, {
+                    content: "x² - 9 = 0, x=?",
+                    options: ["3", "±3", "9"],
+                    correct: "±3"
+                }, {
+                    content: "Which is adjective?",
+                    options: ["quickly", "beautiful", "run"],
+                    correct: "beautiful"
+                }],
+
+                hard: [{
+                    content: "Розв’яжи: 3x - 5 = 10",
+                    options: ["5", "3", "7"],
+                    correct: "5"
+                }, {
+                    content: "Площа кола (r=3)?",
+                    options: ["9π", "6π", "3π"],
+                    correct: "9π"
+                }, {
+                    content: "E=mc² відкрив?",
+                    options: ["Ньютон", "Ейнштейн", "Тесла"],
+                    correct: "Ейнштейн"
+                }, {
+                    content: "Кількість хромосом у людини?",
+                    options: ["46", "23", "48"],
+                    correct: "46"
+                }, {
+                    content: "Квадрат гіпотенузи дорівнює?",
+                    options: ["сумі катетів", "сумі квадратів катетів", "різниці"],
+                    correct: "сумі квадратів катетів"
+                }, {
+                    content: "Which tense: 'I have done'?",
+                    options: ["Past Simple", "Present Perfect", "Future"],
+                    correct: "Present Perfect"
+                }, {
+                    content: "Сила тяжіння залежить від?",
+                    options: ["мас", "швидкості", "часу"],
+                    correct: "мас"
+                }, {
+                    content: "Автор '1984'?",
+                    options: ["Оруелл", "Гемінгвей", "Шекспір"],
+                    correct: "Оруелл"
+                }, {
+                    content: "Найбільша країна світу?",
+                    options: ["США", "Китай", "Росія"],
+                    correct: "Росія"
+                }, {
+                    content: "Обчисли: (a+b)²",
+                    options: ["a²+b²", "a²+2ab+b²", "2a²+b²"],
+                    correct: "a²+2ab+b²"
+                }, {
+                    content: "Закон Ома:",
+                    options: ["U=IR", "F=ma", "P=UI"],
+                    correct: "U=IR"
+                }, {
+                    content: "Кількість нейтронів у ¹²C?",
+                    options: ["6", "12", "18"],
+                    correct: "6"
+                }, {
+                    content: "ВВП — це?",
+                    options: ["Валовий внутрішній продукт", "Великий виробничий план", "Внутрішній податок"],
+                    correct: "Валовий внутрішній продукт"
+                }, {
+                    content: "Синус 90° =",
+                    options: ["0", "1", "-1"],
+                    correct: "1"
+                }, {
+                    content: "Інфінітив від 'went'?",
+                    options: ["go", "gone", "going"],
+                    correct: "go"
+                }, {
+                    content: "Знайди корінь: x²=16",
+                    options: ["4", "-4", "±4"],
+                    correct: "±4"
+                }, {
+                    content: "Процес фотосинтезу відбувається в?",
+                    options: ["Мітохондріях", "Хлоропластах", "Ядрі"],
+                    correct: "Хлоропластах"
+                }, {
+                    content: "Столиця Канади?",
+                    options: ["Торонто", "Оттава", "Ванкувер"],
+                    correct: "Оттава"
+                }, {
+                    content: "Період обертання Землі?",
+                    options: ["24 год", "365 днів", "12 год"],
+                    correct: "24 год"
+                }, {
+                    content: "Дієприкметник — це?",
+                    options: ["форма дієслова", "частина мови", "службове слово"],
+                    correct: "форма дієслова"
+                }]
+            };
+
+            // випадковий урок
+            return sampleLessons[level][Math.floor(Math.random() * sampleLessons[level].length)];
+        }
+
+        // Генерація AI підказки на основі уроку
+        function generateHint(lesson) {
+            // простий приклад — обираємо неправильні варіанти для підказки
+            const wrongOptions = lesson.options.filter(o => o !== lesson.correct);
+            return `Підказка: розглянь уважно "${wrongOptions[0]}" і "${lesson.correct}"`;
+        }
+
+        // ================== Показ уроку ==================
+        async function showLesson() {
+            hintEl.innerText = "";
+
+            const titleEl = document.getElementById("lessonTitle");
+            const optionsContainer = document.getElementById("optionsContainer");
+
+            titleEl.innerText = "Генеруємо урок...";
+            optionsContainer.innerHTML = "";
+
+            currentLesson = await generateLesson("логіка", currentLevel);
+
+            titleEl.innerText = currentLesson.content;
+
+            currentLesson.options.forEach(opt => {
+                const btn = document.createElement("button");
+                btn.className = "option-button";
+                btn.innerText = opt;
+                btn.addEventListener("click", () => checkAnswer(opt));
+                optionsContainer.appendChild(btn);
+            });
+
+            hintTimer = setTimeout(() => {
+                hintEl.innerText = generateHint(currentLesson);
+            }, 10000);
+        }
+        // ================== Перевірка відповіді ==================
+        function checkAnswer(selected) {
+            clearTimeout(hintTimer);
+
+            if (selected === currentLesson.correct) {
+                alert("Правильно!");
+                consecutiveWrong = 0;
+
+                // підвищення складності
+                if (currentLevel === "easy") currentLevel = "medium";
+                else if (currentLevel === "medium") currentLevel = "hard";
+
+            } else {
+                alert("Спробуй ще раз");
+                consecutiveWrong++;
+
+                if (consecutiveWrong >= 2) {
+                    alert("Давай легше завдання!");
+                    currentLevel = "easy";
+                    consecutiveWrong = 0;
+                }
+            }
+
+            showLesson();
+        }
+
+        // старт
+        showLesson();
+    </script>
+
+</body>
+
+</html>

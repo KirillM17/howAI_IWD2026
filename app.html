@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Eye-Gaze App</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/webgazer/dist/webgazer.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <div id="dot"></div>
+
+    <div class="centered-layout">
+        <div class="card menu-card">
+
+            <h1>👁 Eye-Gaze Learning</h1>
+            <p class="menu-subtitle">
+                Choose interaction mode
+            </p>
+
+            <a href="game.html" class="menu-btn">
+          🎯 Training Game
+        </a>
+
+            <a href="lessons.html" class="menu-btn secondary">
+          📘 Adaptive Lessons
+        </a>
+
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener("load", async() => {
+
+            await webgazer
+                .setTracker("mediapipe")
+                .setRegression("ridge")
+                .begin();
+
+            webgazer.showVideoPreview(false);
+            webgazer.showFaceOverlay(false);
+            webgazer.showPredictionPoints(false);
+
+            const video = webgazer.getVideoElement();
+            if (video) {
+                const preview = document.getElementById("cameraPreview");
+                preview.appendChild(video);
+                video.style.position = "static";
+                video.style.width = "100%";
+                video.style.height = "100%";
+            }
+
+            const dot = document.getElementById("dot");
+            webgazer.setGazeListener(data => {
+                if (!data) return;
+                dot.style.left = data.x + "px";
+                dot.style.top = data.y + "px";
+            });
+
+        });
+    </script>
+
+</body>
+
+</html>
